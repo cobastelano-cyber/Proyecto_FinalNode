@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Gestión de Empleados</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #2c3e50; --secondary: #3498db; --danger: #e74c3c; --success: #27ae60; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; display: flex; }
+        
+        /* Sidebar / Header */
+        .sidebar { width: 250px; background: var(--primary); color: white; height: 100vh; padding: 20px; position: fixed; }
+        .main-content { margin-left: 290px; padding: 40px; width: calc(100% - 330px); }
+        
+        h2 { color: var(--primary); }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+
+        /* Formulario y Tabla */
+        input, button { padding: 10px; margin: 5px 0; border-radius: 4px; border: 1px solid #ddd; }
+        .btn { cursor: pointer; border: none; color: white; transition: 0.3s; }
+        .btn-add { background: var(--success); width: 100%; margin-top: 10px; }
+        .btn-logout { background: var(--danger); width: 100%; margin-top: 50px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; color: var(--primary); }
+        
+        .actions i { cursor: pointer; margin-right: 10px; font-size: 1.1rem; }
+        .fa-edit { color: var(--secondary); }
+        .fa-trash { color: var(--danger); }
+        
+        #searchBar { width: 100%; padding: 12px; font-size: 1rem; border: 2px solid var(--secondary); }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h3><i class="fas fa-users-cog"></i> RRHH Panel</h3>
+    <p>Bienvenido Admin</p>
+    <hr>
+    <h4>Agregar Empleado</h4>
+    <form id="empleadoForm">
+        <input type="hidden" id="empleadoId">
+        <input type="text" id="nombre" placeholder="Nombre" required>
+        <input type="text" id="apellidos" placeholder="Apellidos" required>
+        <input type="text" id="telefono" placeholder="Teléfono" required>
+        <input type="email" id="correo" placeholder="Correo" required>
+        <input type="text" id="direccion" placeholder="Dirección" required>
+        <button type="submit" class="btn btn-add" id="btnSubmit">Guardar Empleado</button>
+    </form>
+    <button onclick="logout()" class="btn btn-logout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
+</div>
+
+<div class="main-content">
+    <h2>Listado de Empleados</h2>
+    <div class="card">
+        <input type="text" id="searchBar" placeholder="🔍 Buscar empleado por nombre..." onkeyup="loadEmployees()">
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre Completo</th>
+                    <th>Teléfono</th>
+                    <th>Correo</th>
+                    <th>Dirección</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaEmpleados">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    
+    // Seguridad: Si no hay token, fuera
+    if (!token) window.location.href = '/index.html';
+
+    // 1. CARGAR EMPLEADOS (Read & Search)
+    async function loadEmployees() {
+        const busqueda = document.getElementById('searchBar').value;
+        const res = await fetch(`/api/empleados?nombre=${busqueda}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const empleados = await res.json();
+        
+        const tabla = document.getElementById('tablaEmpleados');
+        tabla.innerHTML = '';
+        
+        empleados.forEach(emp => {
+            tabla.innerHTML += `
+                <tr>
+                    <td>${emp.id}</td>
+                    <td>${emp.nombre} ${emp.apellidos}</td>
+                    <td>${emp.telefono}</td>
+                    <td>${emp.correo}</td>
+                    <td>${emp.direccion}</td>
+                    <td class="actions">
+                        <i class="fas fa-edit" onclick="editMode(${JSON.stringify(emp).replace(/"/g, '&quot;')})"></i>
+                        <i class="fas fa-trash" onclick="deleteEmployee(${emp.id})"></i>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // 2. GUARDAR / ACTUALIZAR (Create & Update)
+    document.getElementById('empleadoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('empleadoId').value;
+        const data = {
+            nombre: document.getElementById('nombre').value,
+            apellidos: document.getElementById('apellidos').value,
+            telefono: document.getElementById('telefono').value,
+            correo: document.getElementById('correo').value,
+            direccion: document.getElementById('direccion').value
+        };
+
+        const url = id ? `/api/empleados/${id}` : '/api/empleados';
+        const method = id ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method: method,
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (res.ok) {
+            alert(id ? 'Empleado actualizado' : 'Empleado agregado');
+            resetForm();
+            loadEmployees();
+        }
+    });
+
+    // 3. ELIMINAR (Delete)
+    async function deleteEmployee(id) {
+        if (!confirm('¿Seguro que deseas eliminar este empleado?')) return;
+        
+        const res = await fetch(`/api/empleados/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (res.ok) {
+            loadEmployees();
+        }
+    }
+
+    // Funciones de ayuda
+    function editMode(emp) {
+        document.getElementById('empleadoId').value = emp.id;
+        document.getElementById('nombre').value = emp.nombre;
+        document.getElementById('apellidos').value = emp.apellidos;
+        document.getElementById('telefono').value = emp.telefono;
+        document.getElementById('correo').value = emp.correo;
+        document.getElementById('direccion').value = emp.direccion;
+        document.getElementById('btnSubmit').textContent = "Actualizar Cambios";
+        document.getElementById('btnSubmit').style.background = "#3498db";
+    }
+
+    function resetForm() {
+        document.getElementById('empleadoForm').reset();
+        document.getElementById('empleadoId').value = '';
+        document.getElementById('btnSubmit').textContent = "Guardar Empleado";
+        document.getElementById('btnSubmit').style.background = "#27ae60";
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        window.location.href = '/index.html';
+    }
+
+    // Carga inicial
+    loadEmployees();
+</script>
+
+</body>
+</html>
