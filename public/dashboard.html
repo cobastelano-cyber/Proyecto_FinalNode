@@ -2,185 +2,418 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard - Gestión de Empleados</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - HR Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        :root { --primary: #2c3e50; --secondary: #3498db; --danger: #e74c3c; --success: #27ae60; }
-        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; display: flex; }
-        
-        /* Sidebar / Header */
-        .sidebar { width: 250px; background: var(--primary); color: white; height: 100vh; padding: 20px; position: fixed; }
-        .main-content { margin-left: 290px; padding: 40px; width: calc(100% - 330px); }
-        
-        h2 { color: var(--primary); }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --bg-color: #f8fafc;
+            --primary: #0265dc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --danger: #ef4444;
+            --card-bg: #ffffff;
+        }
 
-        /* Formulario y Tabla */
-        input, button { padding: 10px; margin: 5px 0; border-radius: 4px; border: 1px solid #ddd; }
-        .btn { cursor: pointer; border: none; color: white; transition: 0.3s; }
-        .btn-add { background: var(--success); width: 100%; margin-top: 10px; }
-        .btn-logout { background: var(--danger); width: 100%; margin-top: 50px; }
+        /* --- CLASE DE DARK MODE --- */
+        body.dark-mode {
+            --bg-color: #0b1120;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #1e293b;
+            --card-bg: #1e293b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); display: flex; height: 100vh; overflow: hidden; transition: background-color 0.3s, color 0.3s; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background-color: var(--sidebar-bg); color: white; display: flex; flex-direction: column; padding: 30px 0; z-index: 10; }
+        .sidebar-brand { padding: 0 30px 30px; }
+        .sidebar-brand h2 { font-size: 15px; font-weight: 600; margin-bottom: 4px; letter-spacing: 0.5px;}
+        .sidebar-brand p { font-size: 12px; color: #94a3b8; }
+        .nav-menu { flex: 1; list-style: none; }
+        .nav-item { padding: 14px 30px; display: flex; align-items: center; gap: 14px; color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 500; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: white; background: linear-gradient(90deg, rgba(255,255,255,0.05) 0%, transparent 100%); border-left: 3px solid #cbd5e1; }
+        .nav-bottom { padding: 30px; margin-top: auto; }
+        .logout-btn { display: flex; align-items: center; justify-content: center; width: 100%; gap: 12px; color: white; text-decoration: none; font-size: 14px; font-weight: 600; cursor: pointer; border: none; background-color: var(--danger); padding: 12px 20px; border-radius: 8px; transition: 0.2s; }
+        .logout-btn:hover { background-color: #dc2626; }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; color: var(--text-main); }
         
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
-        th { background: #f8f9fa; color: var(--primary); }
+        /* Topbar */
+        .topbar { background: var(--card-bg); padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); transition: 0.3s; }
+        .search-box { display: flex; align-items: center; background: var(--bg-color); border-radius: 6px; padding: 10px 16px; width: 320px; border: 1px solid var(--border-color); }
+        .search-box i { color: #94a3b8; margin-right: 12px; }
+        .search-box input { border: none; background: transparent; outline: none; width: 100%; font-size: 14px; color: var(--text-main); }
+        .topbar-actions { display: flex; align-items: center; gap: 24px; }
+        .btn-primary { background-color: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-primary:hover { background-color: #0255b8; }
+        .icon-btn { background: none; border: none; color: #64748b; font-size: 18px; cursor: pointer; transition: color 0.2s;}
+        .icon-btn:hover { color: var(--text-main); }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: #0f172a; display: flex; justify-content: center; align-items: center; color: white; font-weight: 600; font-size: 14px; cursor: pointer; }
+
+        /* Dropdowns */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-menu { display: none; position: absolute; right: 0; top: 40px; background-color: var(--card-bg); min-width: 220px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-radius: 8px; border: 1px solid var(--border-color); z-index: 100; overflow: hidden; }
+        .dropdown-item { padding: 12px 16px; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 10px; color: var(--text-main); transition: 0.2s; }
+        .dropdown-item:hover { background-color: var(--bg-color); }
+        .user-info { padding: 16px; border-bottom: 1px solid var(--border-color); background: var(--card-bg); }
+        .user-info strong { display: block; font-size: 14px; color: var(--text-main); }
+        .user-info span { font-size: 12px; color: var(--text-muted); }
+
+        /* Content Area */
+        .content { padding: 24px 30px; }
+        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        h1 { font-size: 26px; font-weight: 600; color: var(--text-main); letter-spacing: -0.5px;}
+
+        /* Table */
+        .card { background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border-color); overflow: hidden; margin-bottom: 20px; transition: 0.3s; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: var(--bg-color); padding: 12px 20px; text-align: left; font-size: 13px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border-color); }
+        td { padding: 12px 20px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); vertical-align: middle; }
+        tr:hover { background-color: var(--bg-color); }
         
-        .actions i { cursor: pointer; margin-right: 10px; font-size: 1.1rem; }
-        .fa-edit { color: var(--secondary); }
-        .fa-trash { color: var(--danger); }
+        .employee-cell { display: flex; align-items: center; gap: 16px; }
+        .emp-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; color: #1e293b; }
+        .email-link { color: var(--primary); text-decoration: none; }
         
-        #searchBar { width: 100%; padding: 12px; font-size: 1rem; border: 2px solid var(--secondary); }
+        .action-icons { display: flex; gap: 16px; }
+        .action-icons i { cursor: pointer; font-size: 15px; }
+        .fa-pencil { color: #93c5fd; }
+        .fa-pencil:hover { color: var(--primary); }
+        .fa-trash-can { color: #fca5a5; }
+        .fa-trash-can:hover { color: var(--danger); }
+
+        /* Pagination */
+        .pagination { padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-color); border-top: 1px solid var(--border-color); }
+        .page-info { font-size: 14px; color: var(--text-muted); }
+
+        /* Stats Card */
+        .stats-card { background: var(--sidebar-bg); color: white; padding: 24px 30px; border-radius: 12px; width: max-content; min-width: 240px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .stats-title { font-size: 14px; color: #94a3b8; margin-bottom: 12px; font-weight: 500;}
+        .stats-value { font-size: 36px; font-weight: 700; display: flex; align-items: center; gap: 12px; color: white; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .modal-content { background: var(--card-bg); padding: 32px; border-radius: 16px; width: 100%; max-width: 450px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); color: var(--text-main); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-header h3 { font-size: 20px; font-weight: 600; }
+        .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted); }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+        .form-group input { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; font-size: 14px; transition: 0.2s; background: var(--bg-color); color: var(--text-main); }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(2, 101, 220, 0.1); }
+        .btn-block { width: 100%; margin-top: 24px; padding: 14px; font-size: 15px; }
+
+        /* Fix avatar colors for dark mode */
+        body.dark-mode .emp-avatar { color: #0f172a !important; }
     </style>
 </head>
 <body>
 
-<div class="sidebar">
-    <h3><i class="fas fa-users-cog"></i> RRHH Panel</h3>
-    <p>Bienvenido Admin</p>
-    <hr>
-    <h4>Agregar Empleado</h4>
-    <form id="empleadoForm">
-        <input type="hidden" id="empleadoId">
-        <input type="text" id="nombre" placeholder="Nombre" required>
-        <input type="text" id="apellidos" placeholder="Apellidos" required>
-        <input type="text" id="telefono" placeholder="Teléfono" required>
-        <input type="email" id="correo" placeholder="Correo" required>
-        <input type="text" id="direccion" placeholder="Dirección" required>
-        <button type="submit" class="btn btn-add" id="btnSubmit">Guardar Empleado</button>
-    </form>
-    <button onclick="logout()" class="btn btn-logout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
-</div>
-
-<div class="main-content">
-    <h2>Listado de Empleados</h2>
-    <div class="card">
-        <input type="text" id="searchBar" placeholder="🔍 Buscar empleado por nombre..." onkeyup="loadEmployees()">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <h2>Taller Node S.A.</h2>
+            <p>HR Portal</p>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item active">
+                <i class="fa-solid fa-id-badge"></i>
+                Empleados
+            </li>
+        </ul>
+        <div class="nav-bottom">
+            <button onclick="logout()" class="logout-btn">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                Salir
+            </button>
+        </div>
     </div>
 
-    <div class="card">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nombre Completo</th>
-                    <th>Teléfono</th>
-                    <th>Correo</th>
-                    <th>Dirección</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody id="tablaEmpleados">
-                </tbody>
-        </table>
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Topbar -->
+        <div class="topbar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchBar" placeholder="Buscar empleado..." onkeyup="loadEmployees()">
+            </div>
+            <div class="topbar-actions">
+                <button class="btn-primary" onclick="openModal()">
+                    <i class="fa-solid fa-plus"></i> Agregar Empleado
+                </button>
+                
+                <!-- Menú Configuración -->
+                <div class="dropdown">
+                    <button class="icon-btn" onclick="toggleDropdown('configDropdown', event)">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                    <div class="dropdown-menu" id="configDropdown">
+                        <div class="dropdown-item" onclick="toggleDarkMode()">
+                            <i class="fa-solid fa-moon"></i> Activar Dark Mode
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menú Usuario -->
+                <div class="dropdown">
+                    <div class="avatar" onclick="toggleDropdown('userDropdown', event)">AD</div>
+                    <div class="dropdown-menu" id="userDropdown">
+                        <div class="user-info">
+                            <strong>Administrador</strong>
+                            <span>admin@test.com</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content">
+            <div class="header-actions">
+                <h1>Listado de Empleados</h1>
+            </div>
+
+            <!-- Table Card -->
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre Completo</th>
+                            <th>Teléfono</th>
+                            <th>Correo</th>
+                            <th>Dirección</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaEmpleados">
+                        <!-- Dynamic Rows -->
+                    </tbody>
+                </table>
+                <div class="pagination">
+                    <div class="page-info" id="pageInfo">Mostrando 0 de 0 empleados</div>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-card">
+                <div class="stats-title">Empleados Totales</div>
+                <div class="stats-value" id="totalStats">128</div>
+            </div>
+        </div>
     </div>
-</div>
 
-<script>
-    const token = localStorage.getItem('token');
-    
-    // Seguridad: Si no hay token, fuera
-    if (!token) window.location.href = '/index.html';
+    <!-- Modal Form -->
+    <div class="modal" id="empleadoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Agregar Empleado</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="empleadoForm">
+                <input type="hidden" id="empleadoId">
+                <div class="form-group">
+                    <label>Nombre</label>
+                    <input type="text" id="nombre" required>
+                </div>
+                <div class="form-group">
+                    <label>Apellidos</label>
+                    <input type="text" id="apellidos" required>
+                </div>
+                <div class="form-group">
+                    <label>Teléfono</label>
+                    <input type="text" id="telefono" required>
+                </div>
+                <div class="form-group">
+                    <label>Correo Electrónico</label>
+                    <input type="email" id="correo" required>
+                </div>
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <input type="text" id="direccion" required>
+                </div>
+                <button type="submit" class="btn-primary btn-block" id="btnSubmit">Guardar Empleado</button>
+            </form>
+        </div>
+    </div>
 
-    // 1. CARGAR EMPLEADOS (Read & Search)
-    async function loadEmployees() {
-        const busqueda = document.getElementById('searchBar').value;
-        const res = await fetch(`/api/empleados?nombre=${busqueda}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const empleados = await res.json();
-        
-        const tabla = document.getElementById('tablaEmpleados');
-        tabla.innerHTML = '';
-        
-        empleados.forEach(emp => {
-            tabla.innerHTML += `
-                <tr>
-                    <td>${emp.id}</td>
-                    <td>${emp.nombre} ${emp.apellidos}</td>
-                    <td>${emp.telefono}</td>
-                    <td>${emp.correo}</td>
-                    <td>${emp.direccion}</td>
-                    <td class="actions">
-                        <i class="fas fa-edit" onclick="editMode(${JSON.stringify(emp).replace(/"/g, '&quot;')})"></i>
-                        <i class="fas fa-trash" onclick="deleteEmployee(${emp.id})"></i>
-                    </td>
-                </tr>
-            `;
-        });
-    }
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = './index.html';
 
-    // 2. GUARDAR / ACTUALIZAR (Create & Update)
-    document.getElementById('empleadoForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const id = document.getElementById('empleadoId').value;
-        const data = {
-            nombre: document.getElementById('nombre').value,
-            apellidos: document.getElementById('apellidos').value,
-            telefono: document.getElementById('telefono').value,
-            correo: document.getElementById('correo').value,
-            direccion: document.getElementById('direccion').value
-        };
-
-        const url = id ? `/api/empleados/${id}` : '/api/empleados';
-        const method = id ? 'PUT' : 'POST';
-
-        const res = await fetch(url, {
-            method: method,
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}` 
-            },
-            body: JSON.stringify(data)
-        });
-
-        if (res.ok) {
-            alert(id ? 'Empleado actualizado' : 'Empleado agregado');
-            resetForm();
-            loadEmployees();
+        // --- LÓGICA DE DROPDOWNS Y DARK MODE ---
+        function toggleDropdown(id, event) {
+            event.stopPropagation(); // Evitar que el clic cierre inmediatamente el menú
+            const dropdown = document.getElementById(id);
+            const isVisible = dropdown.style.display === 'block';
+            
+            // Cerrar todos los menús
+            document.getElementById('configDropdown').style.display = 'none';
+            document.getElementById('userDropdown').style.display = 'none';
+            
+            // Abrir el deseado si no estaba visible
+            if (!isVisible) {
+                dropdown.style.display = 'block';
+            }
         }
-    });
 
-    // 3. ELIMINAR (Delete)
-    async function deleteEmployee(id) {
-        if (!confirm('¿Seguro que deseas eliminar este empleado?')) return;
-        
-        const res = await fetch(`/api/empleados/${id}`, {
-            method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
+        // Cerrar menús al hacer clic fuera
+        window.addEventListener('click', function(e) {
+            if (!e.target.closest('.dropdown')) {
+                document.getElementById('configDropdown').style.display = 'none';
+                document.getElementById('userDropdown').style.display = 'none';
+            }
         });
 
-        if (res.ok) {
-            loadEmployees();
+        // Alternar modo oscuro
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            const toggleText = document.querySelector('#configDropdown .dropdown-item');
+            
+            if(isDark) {
+                toggleText.innerHTML = '<i class="fa-solid fa-sun"></i> Desactivar Dark Mode';
+            } else {
+                toggleText.innerHTML = '<i class="fa-solid fa-moon"></i> Activar Dark Mode';
+            }
+            // Ocultamos el menú tras hacer clic
+            document.getElementById('configDropdown').style.display = 'none';
         }
-    }
 
-    // Funciones de ayuda
-    function editMode(emp) {
-        document.getElementById('empleadoId').value = emp.id;
-        document.getElementById('nombre').value = emp.nombre;
-        document.getElementById('apellidos').value = emp.apellidos;
-        document.getElementById('telefono').value = emp.telefono;
-        document.getElementById('correo').value = emp.correo;
-        document.getElementById('direccion').value = emp.direccion;
-        document.getElementById('btnSubmit').textContent = "Actualizar Cambios";
-        document.getElementById('btnSubmit').style.background = "#3498db";
-    }
 
-    function resetForm() {
-        document.getElementById('empleadoForm').reset();
-        document.getElementById('empleadoId').value = '';
-        document.getElementById('btnSubmit').textContent = "Guardar Empleado";
-        document.getElementById('btnSubmit').style.background = "#27ae60";
-    }
+        const avatarColors = ['#e0e7ff', '#d1fae5', '#e0e7ff', '#e2e8f0'];
 
-    function logout() {
-        localStorage.removeItem('token');
-        window.location.href = '/index.html';
-    }
+        async function loadEmployees() {
+            const busqueda = document.getElementById('searchBar').value.toLowerCase();
+            
+            // CONEXIÓN AL BACKEND
+            const res = await fetch(`/api/empleados?nombre=${busqueda}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const empleados = await res.json();
+            
+            const tabla = document.getElementById('tablaEmpleados');
+            tabla.innerHTML = '';
+            
+            empleados.forEach((emp, index) => {
+                const initials = (emp.nombre.charAt(0) + emp.apellidos.charAt(0)).toUpperCase();
+                const color = avatarColors[index % avatarColors.length];
+                const formattedId = "EMP-" + String(emp.id).padStart(3, '0');
 
-    // Carga inicial
-    loadEmployees();
-</script>
+                const telFormateado = emp.telefono.replace(' ', ' <br>');
 
+                tabla.innerHTML += `
+                    <tr>
+                        <td style="color: var(--text-muted);">${formattedId}</td>
+                        <td>
+                            <div class="employee-cell">
+                                <div class="emp-avatar" style="background-color: ${color}">${initials}</div>
+                                <div>
+                                    <div style="font-weight: 500;">${emp.nombre}</div>
+                                    <div>${emp.apellidos}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="color: var(--text-muted);">${telFormateado}</td>
+                        <td><a href="mailto:${emp.correo}" class="email-link">${emp.correo}</a></td>
+                        <td style="color: var(--text-muted); font-size: 13px;">${emp.direccion}</td>
+                        <td class="action-icons">
+                            <i class="fa-solid fa-pencil" onclick="editMode(${JSON.stringify(emp).replace(/"/g, '&quot;')})"></i>
+                            <i class="fa-regular fa-trash-can" onclick="deleteEmployee(${emp.id})"></i>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('totalStats').textContent = empleados.length;
+            document.getElementById('pageInfo').textContent = `Mostrando ${empleados.length} empleados`;
+        }
+
+        const modal = document.getElementById('empleadoModal');
+        function openModal() {
+            document.getElementById('empleadoForm').reset();
+            document.getElementById('empleadoId').value = '';
+            document.getElementById('modalTitle').textContent = 'Agregar Empleado';
+            document.getElementById('btnSubmit').textContent = 'Guardar Empleado';
+            modal.style.display = 'flex';
+        }
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+        
+        document.getElementById('empleadoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('empleadoId').value;
+            const data = {
+                nombre: document.getElementById('nombre').value,
+                apellidos: document.getElementById('apellidos').value,
+                telefono: document.getElementById('telefono').value,
+                correo: document.getElementById('correo').value,
+                direccion: document.getElementById('direccion').value
+            };
+
+            const url = id ? `/api/empleados/${id}` : '/api/empleados';
+            const method = id ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}` 
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal();
+                loadEmployees();
+            } else {
+                alert('Hubo un error al guardar el empleado');
+            }
+        });
+
+        async function deleteEmployee(id) {
+            if (!confirm('¿Seguro que deseas eliminar este empleado?')) return;
+            
+            const res = await fetch(`/api/empleados/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (res.ok) {
+                loadEmployees();
+            } else {
+                alert('Hubo un error al eliminar el empleado');
+            }
+        }
+
+        function editMode(emp) {
+            document.getElementById('empleadoId').value = emp.id;
+            document.getElementById('nombre').value = emp.nombre;
+            document.getElementById('apellidos').value = emp.apellidos;
+            document.getElementById('telefono').value = emp.telefono;
+            document.getElementById('correo').value = emp.correo;
+            document.getElementById('direccion').value = emp.direccion;
+            document.getElementById('modalTitle').textContent = 'Editar Empleado';
+            document.getElementById('btnSubmit').textContent = 'Actualizar Cambios';
+            modal.style.display = 'flex';
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = './index.html';
+        }
+
+        loadEmployees();
+    </script>
 </body>
 </html>
